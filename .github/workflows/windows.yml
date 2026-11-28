@@ -70,53 +70,57 @@ jobs:
         with:
           path: exe
           merge-multiple: true
-      - name: Get Mesa (software OpenGL, because the test machine has no graphics card)
+      - name: Tests on a PC without a 3D graphics card (2D, and 3D falling back to 2D)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force results | Out-Null
+          $res = (Resolve-Path results).Path
+          # 1) 2D: كل الحالات
+          New-Item -ItemType Directory -Force t2d | Out-Null
+          Copy-Item exe/EmergencyEngineer2D.exe t2d/
+          $p = Start-Process -FilePath (Join-Path (Resolve-Path t2d) "EmergencyEngineer2D.exe") -ArgumentList "--selftest", "$res\2d" -WorkingDirectory (Resolve-Path t2d) -PassThru
+          if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; "2D: TIMEOUT" | Add-Content results/summary.txt } else { "2D: exit=" + $p.ExitCode | Add-Content results/summary.txt }
+          # 2) 3D بدون كارت شاشة: لازم تتحول للنسخة 2D بنفسها
+          New-Item -ItemType Directory -Force tfb | Out-Null
+          Copy-Item exe/EmergencyEngineer3D.exe tfb/
+          Start-Process -FilePath (Join-Path (Resolve-Path tfb) "EmergencyEngineer3D.exe") -ArgumentList "--window" -WorkingDirectory (Resolve-Path tfb) | Out-Null
+          Start-Sleep -Seconds 45
+          $procs = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "EmergencyEngineer3D.exe" } | ForEach-Object { $_.CommandLine }
+          "fallback processes: " + ($procs -join " | ") | Add-Content results/summary.txt
+          Get-Process EmergencyEngineer3D -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (Test-Path tfb/EmergencyEngineer_files/error_log.txt) { Copy-Item tfb/EmergencyEngineer_files/error_log.txt results/fallback_error_log.txt }
+          "sizes: " + ((Get-ChildItem exe/*.exe | ForEach-Object { $_.Name + "=" + [math]::Round($_.Length/1MB,1) + "MB" }) -join ", ") | Add-Content results/summary.txt
+      - name: Install Mesa as the system OpenGL driver (software 3D, the test machine has no graphics card)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $u = gh api repos/pal1000/mesa-dist-win/releases/latest --jq '.assets[] | select(.name | test("release-msvc\\.7z$")) | .browser_download_url'
-          Write-Host "Mesa: $u"
+          "mesa: $u" | Add-Content results/summary.txt
           Invoke-WebRequest $u -OutFile mesa.7z
           7z x mesa.7z -omesa -y | Out-Null
-          Get-ChildItem mesa/x64 | Select-Object Name, Length | Format-Table | Out-String | Write-Host
-      - name: Self-tests
+          (Get-ChildItem mesa/x64 | ForEach-Object { $_.Name }) -join " " | Set-Content results/mesa_files.txt
+          Copy-Item mesa/systemwidedeploy.cmd results/mesa_systemwidedeploy.cmd.txt -ErrorAction SilentlyContinue
+          $sys = "$env:windir\System32"
+          Copy-Item mesa/x64/opengl32.dll "$sys\mesadrv.dll" -Force
+          foreach ($d in "libgallium_wgl.dll", "libglapi.dll") { if (Test-Path "mesa/x64/$d") { Copy-Item "mesa/x64/$d" "$sys\$d" -Force } }
+          $k = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL"
+          New-Item -Path $k -Force | Out-Null
+          New-ItemProperty -Path $k -Name DLL -Value "mesadrv.dll" -PropertyType String -Force | Out-Null
+          New-ItemProperty -Path $k -Name DriverVersion -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $k -Name Flags -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $k -Name Version -Value 2 -PropertyType DWord -Force | Out-Null
+      - name: 3D test (software OpenGL)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force results | Out-Null
-          $summary = @()
-          function RunTest($dir, $exe, $out, $secs) {
-            $p = Start-Process -FilePath (Join-Path $dir $exe) -ArgumentList "--selftest", $out -WorkingDirectory $dir -PassThru
-            if (-not $p.WaitForExit($secs * 1000)) { Stop-Process -Id $p.Id -Force; return "TIMEOUT" }
-            return "exit=" + $p.ExitCode
-          }
-          # 1) 2D (حتى الحاسبات القديمة)
-          New-Item -ItemType Directory -Force t2d | Out-Null
-          Copy-Item exe/EmergencyEngineer2D.exe t2d/
-          $r = RunTest (Resolve-Path t2d) "EmergencyEngineer2D.exe" (Join-Path (Resolve-Path results) "2d") 300
-          $summary += "2D: $r"
-          # 2) 3D بكارت شاشة (OpenGL برمجي من Mesa)
+          $res = (Resolve-Path results).Path
           New-Item -ItemType Directory -Force t3d | Out-Null
           Copy-Item exe/EmergencyEngineer3D.exe t3d/
-          Copy-Item mesa/x64/*.dll t3d/
           $env:GALLIUM_DRIVER = "llvmpipe"
-          $r = RunTest (Resolve-Path t3d) "EmergencyEngineer3D.exe" (Join-Path (Resolve-Path results) "3d") 300
-          $summary += "3D (mesa): $r"
-          # 3) 3D على حاسبة بدون كارت شاشة يدعم 3D: لازم تتحول للنسخة 2D بنفسها
-          New-Item -ItemType Directory -Force tfb | Out-Null
-          Copy-Item exe/EmergencyEngineer3D.exe tfb/
-          $p = Start-Process -FilePath (Join-Path (Resolve-Path tfb) "EmergencyEngineer3D.exe") -ArgumentList "--window" -WorkingDirectory (Resolve-Path tfb) -PassThru
-          Start-Sleep -Seconds 45
-          $procs = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "EmergencyEngineer3D.exe" } | ForEach-Object { $_.CommandLine }
-          $summary += "fallback processes: " + ($procs -join " | ")
-          Get-Process EmergencyEngineer3D -ErrorAction SilentlyContinue | Stop-Process -Force
-          if (Test-Path tfb/EmergencyEngineer_files/error_log.txt) { Copy-Item tfb/EmergencyEngineer_files/error_log.txt results/fallback_error_log.txt }
-          if (Test-Path tfb/EmergencyEngineer_files/log.txt) { Copy-Item tfb/EmergencyEngineer_files/log.txt results/fallback_log.txt }
+          $p = Start-Process -FilePath (Join-Path (Resolve-Path t3d) "EmergencyEngineer3D.exe") -ArgumentList "--selftest", "$res\3d" -WorkingDirectory (Resolve-Path t3d) -PassThru
+          if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; "3D: TIMEOUT" | Add-Content results/summary.txt } else { "3D: exit=" + $p.ExitCode | Add-Content results/summary.txt }
           if (Test-Path t3d/EmergencyEngineer_files/log.txt) { Copy-Item t3d/EmergencyEngineer_files/log.txt results/3d_log.txt }
-          $summary += "sizes: " + ((Get-ChildItem exe/*.exe | ForEach-Object { $_.Name + "=" + [math]::Round($_.Length/1MB,1) + "MB" }) -join ", ")
-          $summary | Set-Content results/summary.txt -Encoding utf8
           Get-Content results/summary.txt | Write-Host
-          Get-ChildItem -Recurse results | Select-Object FullName, Length | Format-Table | Out-String | Write-Host
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -136,7 +140,8 @@ jobs:
         shell: bash
         run: |
           grep -q "RESULT PASS" results/2d/selftest_2d.txt
-          grep -q "3d ok" results/3d/selftest_3d.txt
+          grep -q "RESULT PASS" results/3d/selftest_3d.txt
+          grep -q -- "--2d" results/summary.txt
 
   release:
     needs: test

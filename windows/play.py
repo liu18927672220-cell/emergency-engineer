@@ -154,7 +154,7 @@ def selftest_3d(out, log):
         app.pos, app.yaw, app.pitch = Vec3(3.6, 1.65, 0.6), 90, 0
 
     def done():
-        log.write("3d ok\n")
+        log.write("3d ok\nRESULT PASS\n")
         log.close()
         application.quit()
 
@@ -176,7 +176,6 @@ def selftest(out):
             selftest_2d(out, log)
             log.write("RESULT PASS\n")
         else:
-            log.write("RESULT PASS (if '3d ok' above)\n")
             selftest_3d(out, log)
     except SystemExit:
         raise
