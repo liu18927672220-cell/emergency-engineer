@@ -1,0 +1,5 @@
+web/_build/
+web/_site/
+__pycache__/
+reports/
+saves/

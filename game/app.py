@@ -67,6 +67,8 @@ class MenuScene(Scene):
             ("طريقة اللعب", lambda: app.go(HelpScene(app)), "normal"),
             ("خروج", app.quit, "danger"),
         ]
+        if app.web:          # بالمتصفح ماكو "خروج"، المستخدم يسد الصفحة
+            items.pop()
         for label, act, style in items:
             self.buttons.append(Button((cx - bw // 2, y, bw, bh), label, act, style=style, size=20))
             y += bh + 12
@@ -128,7 +130,8 @@ class TextScene(Scene):
         s.blit(self.content, (view.x, view.y - self.scroll))
         s.set_clip(None)
         if self.content.get_height() > view.height:
-            T.draw(s, "مرّر بعجلة الماوس أو الأسهم للمزيد", (W - 40, H - 62), 16, ui.DIM, False, "right")
+            T.draw(s, "اسحب بإصبعك لفوق وجوه للمزيد" if self.app.web else "مرّر بعجلة الماوس أو الأسهم للمزيد",
+                   (W - 40, H - 62), 16, ui.DIM, False, "right")
         self.draw_buttons(s)
 
 
@@ -160,6 +163,10 @@ class HelpScene(TextScene):
         add("شريط استقرار المريض ينزل مع الوقت. إذا وصل صفر تفشل الحالة وتطلع لك الإجابة الصحيحة حتى تتعلم.", gap=20)
         add("النقاط:", 21, ui.WARN, True)
         add("كل حالة ناجحة = 500 + (5 × نسبة الاستقرار المتبقية) − (100 × عدد الأخطاء). الحالة الفاشلة = 0.", gap=20)
+        if self.app.web:
+            add("على الموبايل والتابلت:", 21, ui.WARN, True)
+            add("اضغط الأزرار بإصبعك، واسحب لفوق وجوه حتى تمرر الصفحات الطويلة. زر «القائمة» فوق يرجعك للقائمة، "
+                "وزر «الصوت» يكتم الصوت أو يرجعه. خلي الموبايل بالعرض.", gap=12)
         add("الكيبورد:", 21, ui.WARN, True)
         add("الأرقام 1 - 5 لاختيار الأزرار، P إيقاف مؤقت، M كتم الصوت، F11 ملء الشاشة، Esc رجوع للقائمة.", gap=20)
         add("نصيحة المهندس: دائماً افحص المريض قبل ما تصدّق الشاشة!", 21, ui.OK, True)
@@ -499,14 +506,19 @@ class ReportScene(Scene):
 
 # =====================================================================
 class App:
-    def __init__(self):
+    def __init__(self, web=False):
+        # web: النسخة اللي تشتغل بالمتصفح (موبايل/تابلت/أي جهاز) عن طريق pygbag
+        self.web = web or sys.platform == "emscripten"
         pygame.init()
         pygame.display.set_caption("مهندس الطوارئ - Emergency Engineer — " + AUTHOR)
         flags = pygame.SCALED | pygame.RESIZABLE
         try:
-            self.screen = pygame.display.set_mode((W, H), flags)
+            self.screen = pygame.display.set_mode((W, H), 0 if self.web else flags)
         except pygame.error:
             self.screen = pygame.display.set_mode((W, H))
+        # أزرار اللمس (للموبايل): بدل Esc و M
+        self.touch_btns = [Button((188, 12, 104, 36), "القائمة", lambda: self.go(MenuScene(self)), size=15),
+                           Button((300, 12, 92, 36), "الصوت", lambda: self.sound.toggle(), size=15)]
         self.clock = pygame.time.Clock()
         self.sound = Sound()
         self.running = True
@@ -614,10 +626,23 @@ class App:
 
     def step(self, dt, events):
         for ev in events:
-            if not self.handle_global(ev):
-                self.scene.handle(ev)
+            if self.handle_global(ev):
+                continue
+            if self.web:
+                if isinstance(self.scene, CaseScene) and ev.type == pygame.MOUSEBUTTONDOWN:
+                    if any(b.handle(ev) for b in self.touch_btns):
+                        continue
+                # سحب بالإصبع للتمرير (الموسوعة، طريقة اللعب، التقرير)
+                if ev.type == pygame.MOUSEMOTION and ev.buttons[0] and hasattr(self.scene, "scroll"):
+                    self.scene.scroll -= ev.rel[1]
+            self.scene.handle(ev)
         self.scene.update(dt)
         self.scene.draw(self.screen)
+        if self.web and isinstance(self.scene, CaseScene):
+            pygame.draw.rect(self.screen, ui.BG, (180, 8, 220, 44))
+            for b in self.touch_btns:
+                b.update(dt, self.mouse())
+                b.draw(self.screen)
         if self.sound.muted:
             T.draw(self.screen, "الصوت مكتوم (M)", (W // 2, H - 26), 14, ui.DIM, False, "center")
 

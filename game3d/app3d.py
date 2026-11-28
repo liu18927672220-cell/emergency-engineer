@@ -338,6 +338,7 @@ class CaseScene3D(A.CaseScene):
 # =====================================================================
 class App3D:
     """يوفّر نفس واجهة App الأصلية حتى نعيد استخدام الشاشات (القائمة، التقرير، الموسوعة)."""
+    web = False
 
     def __init__(self, fullscreen=True):
         pygame.init()

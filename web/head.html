@@ -1,0 +1,18 @@
+<title>مهندس الطوارئ — Emergency Engineer</title>
+    <meta name="description" content="لعبة محاكاة أعطال الأجهزة الطبية — عبدالله خماس Nix — قسم هندسة تقنيات الأجهزة الطبية، جامعة دجلة">
+    <meta name="theme-color" content="#0e141c">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+      #ee-rotate{display:none;position:fixed;inset:0;z-index:99;background:#0e141c;color:#e8eef5;
+        font:600 20px/1.6 Tahoma,Arial,sans-serif;text-align:center;align-items:center;justify-content:center;padding:24px;direction:rtl}
+      #ee-rotate b{color:#ffbe3c;font-size:26px}
+      @media (orientation:portrait) and (max-width:900px){#ee-rotate{display:flex}}
+      #ee-load{position:fixed;left:0;right:0;bottom:6%;z-index:3;text-align:center;color:#9fb3c8;
+        font:16px/1.6 Tahoma,Arial,sans-serif;direction:rtl;pointer-events:none}
+    </style>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+      }
+    </script>
