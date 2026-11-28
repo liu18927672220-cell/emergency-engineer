@@ -135,15 +135,31 @@ def selftest_2d(out, log):
 
 
 def selftest_3d(out, log):
-    from panda3d.core import Filename
+    from panda3d.core import Filename, GraphicsOutput, Texture
     from ursina import application, invoke
     from game3d.app3d import App3D
     from game.cases import CASES
     app = App3D(fullscreen=False)
-    log.write("window ok: %s\n" % app.u.win.getGsg().getDriverRenderer())
+    gsg = app.u.win.getGsg()
+    log.write("window ok: %s | OpenGL %s | GLSL %d.%d\n" % (gsg.getDriverRenderer(), gsg.getDriverVersion(),
+              gsg.getDriverShaderVersionMajor(), gsg.getDriverShaderVersionMinor()))
+    # نسخة من كل فريم بالذاكرة (أدق من تصوير الشاشة على حاسبة ما بيها شاشة حقيقية)
+    frame = Texture()
+    app.u.win.addRenderTexture(frame, GraphicsOutput.RTMCopyRam)
+    bright = []
 
     def shot(name):
-        app.u.win.saveScreenshot(Filename.fromOsSpecific(os.path.join(out, name)))
+        app.u.win.saveScreenshot(Filename.fromOsSpecific(os.path.join(out, "screen_" + name)))
+        if frame.hasRamImage():
+            frame.write(Filename.fromOsSpecific(os.path.join(out, name)))
+            data = bytes(frame.getRamImageAs("RGB"))
+            step = max(3, (len(data) // 3 // 20000) * 3)
+            sample = data[::step] + data[1::step] + data[2::step]      # الأحمر والأخضر والأزرق
+            avg = sum(sample) / max(1, len(sample))
+            bright.append(avg)
+            log.write("%s: %dx%d average brightness %.1f\n" % (name, frame.getXSize(), frame.getYSize(), avg))
+        else:
+            log.write("%s: no frame in memory\n" % name)
 
     def go():
         c = [c for c in CASES if c["id"] == "power"][0]
@@ -154,7 +170,10 @@ def selftest_3d(out, log):
         app.pos, app.yaw, app.pitch = Vec3(3.6, 1.65, 0.6), 90, 0
 
     def done():
-        log.write("3d ok\nRESULT PASS\n")
+        if len(bright) == 2 and min(bright) > 8:        # الصورة مو سودة: الغرفة انرسمت فعلاً
+            log.write("3d ok\nRESULT PASS\n")
+        else:
+            log.write("RESULT FAIL: frames look empty %s\n" % bright)
         log.close()
         application.quit()
 
