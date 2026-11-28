@@ -1,0 +1,13 @@
+pygame 2.6.1 (SDL 2.28.4, Python 3.12.10)
+Hello from the pygame community. https://www.pygame.org/contribute.html
+info: Using primary monitor: Monitor(x=0, y=0, width=1024, height=768, width_mm=271, height_mm=203, name='\\\\.\\DISPLAY1', is_primary=True)
+set window position: Vec2(-2, 24)
+package_folder: C:\Users\RUNNER~1\AppData\Local\Temp\_MEI00001e782\ursina
+asset_folder: D:\a\emergency-engineer\emergency-engineer\t3d
+os: Windows
+python version: 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+ursina version: 8.3.0
+development mode: False
+application successfully started
+info: changed aspect ratio: 1.428 -> 1.428
+info: changed aspect ratio: 1.428 -> 1.778

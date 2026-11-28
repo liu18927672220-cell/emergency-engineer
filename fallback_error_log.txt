@@ -1,0 +1,13 @@
+==== 2026-11-28 12:27:48  D:\a\emergency-engineer\emergency-engineer\tfb\EmergencyEngineer3D.exe --window
+Traceback (most recent call last):
+  File "play.py", line 244, in main
+  File "play.py", line 79, in run_3d
+  File "game3d\app3d.py", line 345, in __init__
+  File "ursina\scripts\singleton_decorator.py", line 7, in __new__
+  File "ursina\main.py", line 74, in __init__
+  File "direct\showbase\ShowBase.py", line 341, in __init__
+  File "direct\showbase\ShowBase.py", line 1026, in openDefaultWindow
+  File "direct\showbase\ShowBase.py", line 1061, in openMainWindow
+  File "direct\showbase\ShowBase.py", line 806, in openWindow
+Exception: Could not open window.
+

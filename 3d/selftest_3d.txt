@@ -1,0 +1,7 @@
+mode=3d frozen=True exe=emergencyengineer3d.exe
+window ok: llvmpipe (LLVM 23.1.6, 256 bits) | OpenGL 4.6 (Compatibility Profile) Mesa 26.3.1 (git-f367ac0da2) | GLSL 4.60
+3d_menu.png: 1280x720 average brightness 55.9 (3 s from start)
+3d_room.png: 1280x720 average brightness 125.0 (6 s from start)
+menu vs room difference 78.1 | 39.0 frames per second
+3d ok
+RESULT PASS

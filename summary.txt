@@ -1,0 +1,5 @@
+2D: exit=0
+fallback processes: D:\a\emergency-engineer\emergency-engineer\tfb\EmergencyEngineer3D.exe --2d | D:\a\emergency-engineer\emergency-engineer\tfb\EmergencyEngineer3D.exe --2d
+sizes: EmergencyEngineer2D.exe=12MB, EmergencyEngineer3D.exe=56.2MB
+mesa: https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z
+3D: exit=0

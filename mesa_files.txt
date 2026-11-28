@@ -1,0 +1,1 @@
+clon12compiler.dll dxil.dll dzn_icd.x86_64.json libEGL.dll libgallium_wgl.dll libGLESv1_CM.dll libGLESv2.dll lvp_icd.x86_64.json msav1enchmft.dll msh264enchmft.dll msh265enchmft.dll openclon12.dll opengl32.dll spirv_to_dxil.dll spirv2dxil.exe va_win32.dll va.dll vaon12_drv_video.dll vulkan_dzn.dll vulkan_lvp.dll
