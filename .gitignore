@@ -3,3 +3,6 @@ web/_site/
 __pycache__/
 reports/
 saves/
+/build/
+/dist/
+EmergencyEngineer_files/

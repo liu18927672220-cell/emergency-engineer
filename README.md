@@ -2,9 +2,11 @@
 
 **تصميم وبرمجة: عبدالله خماس Nix**
 
+💻 **نسخة الكمبيوتر الجاهزة (ويندوز، بدون Python وبدون إنترنت):** [EmergencyEngineer3D.exe](https://github.com/liu18927672220-cell/emergency-engineer/releases/latest/download/EmergencyEngineer3D.exe) · [EmergencyEngineer2D.exe](https://github.com/liu18927672220-cell/emergency-engineer/releases/latest/download/EmergencyEngineer2D.exe) · [الاثنين بملف zip](https://github.com/liu18927672220-cell/emergency-engineer/releases/latest/download/EmergencyEngineer-Windows.zip)
+
 🎮 **العب من الموبايل أو أي جهاز بدون تنصيب:** https://liu18927672220-cell.github.io/emergency-engineer/
 
-📄 شرح المشروع للأستاذ: [شرح_المشروع_للأستاذ.md](شرح_المشروع_للأستاذ.md)  |  📝 ملف Word للتعريف بالمشروع (3 صفحات): [مهندس_الطوارئ_تعريف_المشروع.docx](مهندس_الطوارئ_تعريف_المشروع.docx)  |  ⬇️ للتحميل: زر **Code ← Download ZIP** فوق
+📄 شرح المشروع للأستاذ: [شرح_المشروع_للأستاذ.md](شرح_المشروع_للأستاذ.md)  |  📝 ملف Word للتعريف بالمشروع (3 صفحات): [مهندس_الطوارئ_تعريف_المشروع.docx](مهندس_الطوارئ_تعريف_المشروع.docx)  |  ⬇️ كود المشروع كامل: زر **Code ← Download ZIP** فوق
 
 لعبة محاكاة مكتوبة بالكامل بلغة **Python** تخليك مهندس أجهزة طبية مناوب بالمستشفى. تجيك حالات طوارئ (جهاز تخطيط قلب مشوّش، جهاز تنفس يصفّر، مضخة تسريب واگفة...) وعليك تفحص، تشخّص، وتصلّح العطل قبل ما يتضرر المريض.
 
@@ -23,6 +25,20 @@
 - **إضاءة لكل بكسل** مع لمعة على البلاستك والمعدن، وظلال ناعمة تحت الأشياء.
 
 ![المريض](screenshots/3d_7_patient.png)
+
+## نسخة الكمبيوتر الجاهزة (exe) — بدون Python وبدون إنترنت
+
+حمّل الملف ودبل كلك عليه، ما تحتاج تنصّب أي شي:
+
+| الملف | شنو هو |
+|---|---|
+| [EmergencyEngineer3D.exe](https://github.com/liu18927672220-cell/emergency-engineer/releases/latest/download/EmergencyEngineer3D.exe) | النسخة 3D (ويندوز 10 و 11). إذا كارت الشاشة قديم تتحول للنسخة 2D بنفسها |
+| [EmergencyEngineer2D.exe](https://github.com/liu18927672220-cell/emergency-engineer/releases/latest/download/EmergencyEngineer2D.exe) | النسخة 2D الخفيفة، تشتغل حتى على ويندوز 7 و 32 بت |
+| [EmergencyEngineer-Windows.zip](https://github.com/liu18927672220-cell/emergency-engineer/releases/latest/download/EmergencyEngineer-Windows.zip) | النسختين بملف واحد (إذا الشبكة تمنع تحميل ملفات exe) |
+
+- إذا طلعت رسالة **"Windows protected your PC"**: اضغط **More info** ← **Run anyway** (تطلع لأن البرنامج جديد وما عليه توقيع شركة).
+- التقارير والنتائج تنحفظ بمجلد `EmergencyEngineer_files` جنب البرنامج.
+- البرنامج ينبني تلقائياً على ويندوز حقيقي بـ GitHub Actions (`.github/workflows/windows.yml`) بأداة **PyInstaller**، وينفحص هناك قبل ما ينزل (كل الـ 17 حالة بالنسخة 2D، وفتح غرفة الـ 3D). ملفات البناء بمجلد `windows/`.
 
 ## نسخة المتصفح (موبايل، تابلت، أي كمبيوتر)
 
@@ -140,6 +156,7 @@ emergency_engineer/
 ├── main_3d.py           ← تشغيل النسخة 3D
 ├── main.py              ← تشغيل النسخة 2D
 ├── web/                 ← نسخة المتصفح (pygbag): web/main.py و web/build_web.py
+├── windows/             ← بناء برنامج الويندوز الجاهز (exe): play.py و EmergencyEngineer.spec
 ├── requirements.txt     ← المكتبات المطلوبة
 ├── run_3d_windows.bat   ← تشغيل الـ 3D بضغطة على Windows
 ├── run_windows.bat      ← تشغيل الـ 2D بضغطة على Windows

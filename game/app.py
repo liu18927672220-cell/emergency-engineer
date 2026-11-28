@@ -19,8 +19,11 @@ from .sound import Sound
 W, H = 1280, 720
 AUTHOR = "عبدالله خماس Nix"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SAVE_DIR = os.path.join(ROOT, "saves")
-REPORT_DIR = os.path.join(ROOT, "reports")
+# برنامج الويندوز الجاهز (exe): النتائج والتقارير تنحفظ بمجلد جنب البرنامج
+DATA_ROOT = (os.path.join(os.path.dirname(sys.executable), "EmergencyEngineer_files")
+             if getattr(sys, "frozen", False) else ROOT)
+SAVE_DIR = os.path.join(DATA_ROOT, "saves")
+REPORT_DIR = os.path.join(DATA_ROOT, "reports")
 
 # معدل النبض لصوت "بيب" القلب في كل حالة (None = بدون صوت نبض)
 BEAT_HR = {"mains50": 78, "leadoff": 82, "wander": 96, "reversal": 70, "spo2": 88, "leakage": 84,
@@ -500,7 +503,8 @@ class ReportScene(Scene):
         s.set_clip(None)
         T.draw(s, "المهندس: " + AUTHOR, (W - 40, H - 80), 15, ui.WARN, True, "right")
         if self.path:
-            T.draw(s, "انحفظ التقرير بملف: reports/" + os.path.basename(self.path), (W - 40, H - 52), 15, ui.DIM, False, "right")
+            rel = os.path.relpath(self.path, os.path.dirname(DATA_ROOT) if DATA_ROOT != ROOT else ROOT)
+            T.draw(s, "انحفظ التقرير بملف: " + rel.replace(os.sep, "/"), (W - 40, H - 52), 15, ui.DIM, False, "right")
         self.draw_buttons(s)
 
 
