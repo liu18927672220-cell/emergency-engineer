@@ -21,4 +21,4 @@ Emergency Engineer — PC version (Windows). No Python or internet needed.
 EmergencyEngineer3D.exe = 3D version (falls back to 2D on old graphics cards).
 EmergencyEngineer2D.exe = light 2D version (works on Windows 7 / 32-bit too).
 If SmartScreen appears: More info -> Run anyway.
-By: Abdullah Khammas Nix
+By: عبدالله خماس Nix

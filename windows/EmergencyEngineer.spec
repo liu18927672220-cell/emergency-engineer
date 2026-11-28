@@ -61,11 +61,11 @@ with open(ver, "w", encoding="utf-8") as f:
   ffi=FixedFileInfo(filevers=(1, 0, 0, 0), prodvers=(1, 0, 0, 0), mask=0x3f, flags=0x0, OS=0x40004,
                     fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[StringFileInfo([StringTable('040904B0', [
-      StringStruct('CompanyName', 'Abdullah Khammas Nix'),
+      StringStruct('CompanyName', 'عبدالله خماس Nix'),
       StringStruct('FileDescription', 'Emergency Engineer - medical device fault simulator'),
       StringStruct('FileVersion', '1.0.0'),
       StringStruct('InternalName', '%(n)s'),
-      StringStruct('LegalCopyright', 'Abdullah Khammas Nix'),
+      StringStruct('LegalCopyright', 'عبدالله خماس Nix'),
       StringStruct('OriginalFilename', '%(n)s.exe'),
       StringStruct('ProductName', 'Emergency Engineer'),
       StringStruct('ProductVersion', '1.0.0')])]),
