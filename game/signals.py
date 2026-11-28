@@ -145,3 +145,48 @@ def battery_v(t, sag=0.0, period=9.0):
 def leakage(t, amp=1.0):
     """تيار التسريب (50 هرتز) المقاس بجهاز فحص السلامة الكهربائية."""
     return amp * math.sin(2 * math.pi * 50 * t) + noise(0.03 * max(amp, 0.2))
+
+
+# ------------------------------------------------------------------ جهاز الضغط (NIBP)
+def nibp_cuff(t, period=14.0, sys_=120.0, dia=78.0, hr=76.0):
+    """ضغط الكفة بطريقة التذبذب (Oscillometric): تنتفخ فوق الانقباضي، وبعدين تفرّغ ببطء،
+    والتذبذبات تكبر لحد أعلى قيمة عند الضغط المتوسط (MAP) وبعدين تصغر."""
+    c = t % period
+    top = sys_ + 35
+    if c < 2.0:
+        return top * c / 2.0
+    if c > period - 1.5:
+        return max(0.0, (dia - 25) * (1 - (c - (period - 1.5)) / 0.4))
+    p = top - (top - (dia - 25)) * (c - 2.0) / (period - 3.5)
+    mean = dia + (sys_ - dia) / 3.0
+    w = (sys_ - dia) * 0.75
+    amp = 5.0 * math.exp(-((p - mean) / w) ** 2)
+    beat = (t % (60.0 / hr)) / (60.0 / hr)
+    return p + amp * math.exp(-((beat - 0.15) / 0.07) ** 2)
+
+
+# ------------------------------------------------------------------ الصدمة المتزامنة
+def sync_marker(t, hr=75.0, offset=0.3):
+    """علامة التزامن اللي يحطها جهاز الصدمات على كل قمة R حتى يطلق الصدمة عليها بالضبط."""
+    return 1.0 if r_peak_phase(t, hr, offset) < 0.035 else 0.0
+
+
+# ------------------------------------------------------------------ الكهرباء والحرارة
+def mains_rms(t, outage=False):
+    """جهد الكهرباء (RMS) على مأخذ الجهاز: 220 فولت، أو صفر وقت انقطاع الوطنية."""
+    if outage:
+        return 0.0 + noise(1.5)
+    return 220 + 6 * math.sin(t * 0.7) + noise(2.0)
+
+
+def device_temp(t, hot=False):
+    """حرارة داخل الجهاز: طبيعية ~42، ومن ينسد الفلتر بالتراب تصعد لحد الإطفاء الحراري (80) وترجع."""
+    if not hot:
+        return 42 + noise(0.3)
+    c = t % 24.0
+    return 60 + 20 * min(1.0, c / 20.0) - (18 * (c - 20.0) / 4.0 if c > 20 else 0) + noise(0.4)
+
+
+def reboot_blank(t, period=24.0):
+    """الجهاز يطفي ويشتغل (Thermal Shutdown) آخر 4 ثواني من كل دورة."""
+    return (t % period) > period - 4.0

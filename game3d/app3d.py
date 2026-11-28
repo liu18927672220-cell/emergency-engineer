@@ -32,7 +32,8 @@ REACH = 1.6
 # أي جهاز مسؤول عن كل حالة
 STATION_OF = {"mains50": "monitor", "leadoff": "monitor", "wander": "monitor", "spo2": "monitor", "vf": "monitor",
               "reversal": "ecg_cart", "highpaw": "vent", "leak": "vent", "occlusion": "pump", "air": "pump",
-              "defib": "defib", "leakage": "monitor"}
+              "defib": "defib", "leakage": "monitor", "power": "vent", "dust": "monitor", "nibp": "monitor",
+              "pumprate": "pump", "sync": "defib"}
 AUTHOR = A.AUTHOR
 
 
@@ -52,6 +53,7 @@ class Menu3D(A.MenuScene):
             T.draw(s, "أعلى نتيجة: %d" % best, (W - 30, H - 40), 18, ui.WARN, True, "right")
         T.draw(s, "W A S D للمشي  |  الماوس للنظر  |  E للفحص  |  F11 ملء الشاشة", (30, H - 40), 16, ui.DIM, False, "left")
         T.draw(s, "تصميم وبرمجة: " + AUTHOR, (W // 2, 205), 22, ui.WARN, True, "center")
+        T.draw(s, "قسم هندسة تقنيات الأجهزة الطبية — جامعة دجلة — بغداد", (W // 2, 238), 17, ui.DIM, False, "center")
 
 
 class Help3D(A.HelpScene):

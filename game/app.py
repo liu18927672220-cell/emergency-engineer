@@ -23,7 +23,8 @@ SAVE_DIR = os.path.join(ROOT, "saves")
 REPORT_DIR = os.path.join(ROOT, "reports")
 
 # معدل النبض لصوت "بيب" القلب في كل حالة (None = بدون صوت نبض)
-BEAT_HR = {"mains50": 78, "leadoff": 82, "wander": 96, "reversal": 70, "spo2": 88, "leakage": 84}
+BEAT_HR = {"mains50": 78, "leadoff": 82, "wander": 96, "reversal": 70, "spo2": 88, "leakage": 84,
+           "dust": 80, "nibp": 76, "sync": 165}
 
 PEN_TOOL, PEN_DIAG, PEN_FIX = 2.0, 12.0, 16.0
 
@@ -84,6 +85,7 @@ class MenuScene(Scene):
         pygame.draw.lines(s, (25, 90, 60), False, pts, 2)
         T.draw(s, "مهندس الطوارئ", (W // 2, 70), 64, ui.TXT, True, "center")
         T.draw(s, "Emergency Engineer", (W // 2, 178), 22, ui.ACCENT, True, "center")
+        T.draw(s, "قسم هندسة تقنيات الأجهزة الطبية — جامعة دجلة — بغداد", (W // 2, 24), 17, ui.DIM, False, "center")
         T.draw(s, "لعبة محاكاة لتشخيص وإصلاح أعطال الأجهزة الطبية قبل ما يتضرر المريض", (W // 2, 285), 20, ui.DIM, False, "center")
         self.draw_buttons(s)
         best = self.app.best_score()

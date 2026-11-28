@@ -81,6 +81,96 @@ def shadow_tex():
     return _shadow_tex[0]
 
 
+_view_tex = []
+
+
+def baghdad_view():
+    """منظر من شباك المستشفى ببغداد: سما صيفية مغبرة، بنايات بلون الطابوق، قبة ومنارة، نهر دجلة،
+    جسر، ونخيل على الشاطئ. كله مرسوم بـ pygame حتى ما نحتاج صور خارجية."""
+    if _view_tex:
+        return _view_tex[0]
+    import random
+    rnd = random.Random(7)
+    W_, H_ = 640, 330
+    d = DynTex(W_, H_)
+    s = d.surf
+    for y in range(H_):                                   # سما من الأزرق للأصفر الترابي قرب الأفق
+        k = min(1.0, y / 170.0)
+        c = (int(120 + 110 * k), int(175 + 45 * k), int(225 - 35 * k), 255)
+        pygame.draw.line(s, c, (0, y), (W_, y))
+    pygame.draw.circle(s, (255, 248, 210), (90, 48), 22)  # شمس الظهر
+    for _ in range(5):                                    # غيوم خفيفة
+        x, y = rnd.randint(150, 620), rnd.randint(20, 70)
+        for i in range(4):
+            pygame.draw.ellipse(s, (240, 242, 240), (x + i * 18, y - (i % 2) * 6, 46, 16))
+    horizon = 170
+    x = 0
+    while x < W_:                                         # بنايات بعيدة بلون الطابوق والجص
+        w = rnd.randint(22, 55)
+        h = rnd.randint(25, 80)
+        tone = rnd.choice([(214, 190, 150), (196, 170, 132), (226, 214, 190), (180, 160, 130)])
+        pygame.draw.rect(s, tone, (x, horizon - h, w, h))
+        for wy in range(horizon - h + 6, horizon - 6, 11):
+            for wx in range(x + 4, x + w - 6, 9):
+                if rnd.random() < 0.7:
+                    pygame.draw.rect(s, (110, 120, 130), (wx, wy, 4, 5))
+        x += w + rnd.randint(0, 6)
+    # قبة ومنارة (طابع بغدادي عام)
+    pygame.draw.rect(s, (205, 190, 160), (430, horizon - 70, 70, 70))
+    pygame.draw.ellipse(s, (40, 140, 150), (432, horizon - 110, 66, 74))
+    pygame.draw.rect(s, (205, 190, 160), (430, horizon - 72, 70, 6))
+    pygame.draw.rect(s, (215, 200, 170), (515, horizon - 135, 12, 135))
+    pygame.draw.rect(s, (40, 140, 150), (511, horizon - 105, 20, 7))
+    pygame.draw.polygon(s, (40, 140, 150), [(515, horizon - 135), (527, horizon - 135), (521, horizon - 152)])
+    # برج اتصالات بعيد
+    pygame.draw.line(s, (150, 150, 160), (250, horizon - 20), (250, horizon - 120), 4)
+    pygame.draw.ellipse(s, (160, 160, 170), (238, horizon - 105, 24, 14))
+    # نهر دجلة
+    river_top, river_bot = horizon + 20, 270
+    pygame.draw.rect(s, (190, 175, 135), (0, horizon, W_, 20))            # الشاطئ البعيد
+    for y in range(river_top, river_bot):
+        k = (y - river_top) / (river_bot - river_top)
+        pygame.draw.line(s, (int(70 + 30 * k), int(125 + 20 * k), int(135 + 10 * k)), (0, y), (W_, y))
+    for _ in range(90):                                    # تموجات وانعكاس الشمس
+        y = rnd.randint(river_top + 3, river_bot - 3)
+        x = rnd.randint(0, W_)
+        pygame.draw.line(s, (160, 200, 210), (x, y), (x + rnd.randint(6, 22), y), 1)
+    # جسر معلّق على النهر
+    by = river_top + 14
+    pygame.draw.rect(s, (225, 225, 220), (0, by, W_, 7))
+    for px in range(40, W_, 120):
+        pygame.draw.rect(s, (225, 225, 220), (px, by, 8, river_bot - by - 30))
+        pygame.draw.arc(s, (200, 200, 200), (px - 112, by - 30, 120, 60), 0, math.pi, 2)
+    for cx in range(10, W_, 70):                           # سيارات على الجسر
+        pygame.draw.rect(s, rnd.choice([(250, 250, 250), (200, 40, 40), (240, 200, 40), (60, 60, 70)]), (cx, by - 5, 12, 5))
+    # الشاطئ القريب: عشب وكورنيش
+    pygame.draw.rect(s, (150, 160, 95), (0, river_bot, W_, H_ - river_bot))
+    pygame.draw.rect(s, (205, 195, 170), (0, river_bot, W_, 6))
+    # نخيل
+    for px in (40, 150, 300, 380, 560, 615):
+        top = rnd.randint(150, 190)
+        hgt = H_ - top
+        for i in range(hgt):
+            ww = 7 - int(3 * i / hgt)
+            pygame.draw.line(s, (120, 90, 55) if (i // 6) % 2 else (100, 75, 45), (px - ww // 2 + int(4 * math.sin(i / 40)), H_ - i),
+                             (px + ww // 2 + int(4 * math.sin(i / 40)), H_ - i))
+        tx = px + int(4 * math.sin(hgt / 40))
+        for a in range(0, 360, 30):
+            r = math.radians(a)
+            ln = rnd.randint(34, 46)
+            ex = tx + ln * math.cos(r)
+            ey = top + ln * 0.55 * math.sin(r) + 14
+            mx = tx + ln * 0.5 * math.cos(r)
+            my = top - 6 + ln * 0.2 * math.sin(r)
+            pygame.draw.lines(s, (55, 110, 45), False, [(tx, top), (mx, my), (ex, ey)], 5)
+            pygame.draw.lines(s, (85, 140, 60), False, [(tx, top), (mx, my), (ex, ey)], 2)
+        for k in range(5):                                 # عذوق تمر
+            pygame.draw.circle(s, (200, 140, 40), (tx - 6 + k * 3, top + 8 + (k % 2) * 3), 3)
+    d.upload()
+    _view_tex.append(d)
+    return d
+
+
 def textured(e, tex, repeat=(1, 1)):
     DynTex.apply(e, tex, repeat)
     return e
@@ -255,14 +345,32 @@ class World:
         sign(self.root, "مخرج", (-3.5, 2.4, -ROOM_Z + 0.12), 0.22, 180, bg=(30, 140, 70, 255), size=34, sub="EXIT")
         # الشباك (جدار يمين)
         box(R, (ROOM_X - 0.06, 1.7, 0.6), (0.04, 1.3, 2.4), (240, 240, 240))
-        Entity(parent=R, model="cube", position=(ROOM_X - 0.08, 1.7, 0.6), scale=(0.02, 1.15, 2.25),
-               color=rgb(140, 195, 235), shader=unlit_shader)
+        # منظر بغداد من الشباك: نهر دجلة والنخيل والبنايات (مرسوم بالكود)
+        textured(Entity(parent=self.root, model="quad", position=(ROOM_X - 0.085, 1.7, 0.6), rotation_y=90,
+                        scale=(2.25, 1.15), shader=unlit_shader, color=color.white), baghdad_view())
         box(R, (ROOM_X - 0.09, 1.7, 0.6), (0.02, 1.15, 0.04), (240, 240, 240))
         box(R, (ROOM_X - 0.12, 1.02, 0.6), (0.12, 0.04, 2.5), (235, 235, 235))
-        Entity(parent=R, model="cube", position=(ROOM_X - 0.085, 1.35, 0.6), scale=(0.01, 0.35, 2.25),
-               color=rgb(110, 170, 90), shader=unlit_shader)                           # أشجار بعيدة
         # لوحة القسم على الجدار الخلفي
-        sign(self.root, "وحدة العناية المركزة", (-4.3, 2.45, ROOM_Z - 0.07), 0.32, 0, bg=(170, 30, 40, 255), sub="ICU")
+        sign(self.root, "وحدة العناية المركزة", (-4.3, 2.45, ROOM_Z - 0.07), 0.32, 0, bg=(170, 30, 40, 255), sub="ICU — بغداد")
+        # لوحة مصدر الكهرباء: الوطنية والمولّدة (تتغير بحالة انقطاع الكهرباء)
+        pnl = Entity(parent=self.root, position=(ROOM_X - 0.06, 1.6, 3.3), rotation_y=90)
+        rbox(pnl, (0, 0, 0), (0.62, 0.4, 0.06), (225, 228, 230), r=0.015)
+        pd = DynTex(310, 200)
+        pd.surf.fill((40, 46, 54, 255))
+        T.draw(pd.surf, "مصدر الكهرباء", (155, 10), 26, (255, 255, 255), True, "center")
+        T.draw(pd.surf, "الوطنية", (232, 150), 24, (255, 255, 255), True, "center")
+        T.draw(pd.surf, "المولّدة", (78, 150), 24, (255, 255, 255), True, "center")
+        pd.upload()
+        textured(Entity(parent=pnl, model="quad", z=-0.032, scale=(0.58, 0.37),
+                        shader=unlit_shader, color=color.white), pd)
+        self.lamp_grid = Entity(parent=pnl, model="sphere", position=(0.14, 0.0, -0.04), scale=0.075,
+                                shader=unlit_shader, color=rgb(40, 220, 70))
+        self.lamp_gen = Entity(parent=pnl, model="sphere", position=(-0.14, 0.0, -0.04), scale=0.075,
+                               shader=unlit_shader, color=rgb(70, 60, 30))
+        self.label_ents += [self.lamp_grid, self.lamp_gen]
+        # لوحة القسم والجامعة (تدريب ميداني)
+        sign(self.root, "قسم هندسة تقنيات الأجهزة الطبية", (ROOM_X - 0.07, 2.6, -3.55), 0.34, 90,
+             bg=(20, 70, 130, 255), size=40, sub="جامعة دجلة — تدريب ميداني — بغداد")
 
     # ------------------------------------------------------------ الجودة
     def set_quality(self, high):
@@ -768,11 +876,16 @@ class World:
         k = 0.5 - 0.5 * math.cos(2 * math.pi * rr / 60.0 * t)
         self.patient.set_shader_input("breath", 0.014 * amp * k)
         # أنبوب التنفس أو قنية الأوكسجين
-        vent = case_id in ("highpaw", "leak")
+        vent = case_id in ("highpaw", "leak", "power")
         self.et_tube.enabled = vent
         self.cannula.enabled = not vent
         for hose in self.vent_hoses:
             hose.enabled = vent or case_id is None
+        # لوحة الكهرباء: بحالة الانقطاع الوطنية طافية والمولّدة شغالة (ترمش وقت ما تشتغل)
+        outage = case_id == "power"
+        self.lamp_grid.color = rgb(60, 25, 25) if outage else rgb(40, 220, 70)
+        on = outage and (fixed or int(t * 2) % 2 == 0)
+        self.lamp_gen.color = rgb(255, 190, 30) if on else rgb(70, 60, 30)
         # التقطير
         flowing = not (case_id in ("occlusion", "air") and not fixed) and self.pump_running
         self.drop.enabled = flowing
