@@ -135,52 +135,72 @@ def selftest_2d(out, log):
 
 
 def selftest_3d(out, log):
+    """يفتح الـ 3D، يصوّر القائمة، يدخل حالة ويصوّر الغرفة. يمشي حسب الفريمات المرسومة مو حسب الوقت،
+    لأن الرسم البرمجي (بدون كارت شاشة) أبطأ بهواية وأول فريم ياخذ ثواني."""
+    import time
     from panda3d.core import Filename, GraphicsOutput, Texture
-    from ursina import application, invoke
-    from game3d.app3d import App3D
+    from ursina import application, Vec3
+    from game3d.app3d import App3D, CaseScene3D
     from game.cases import CASES
     app = App3D(fullscreen=False)
     gsg = app.u.win.getGsg()
     log.write("window ok: %s | OpenGL %s | GLSL %d.%d\n" % (gsg.getDriverRenderer(), gsg.getDriverVersion(),
               gsg.getDriverShaderVersionMajor(), gsg.getDriverShaderVersionMinor()))
-    # نسخة من كل فريم بالذاكرة (أدق من تصوير الشاشة على حاسبة ما بيها شاشة حقيقية)
+    # نسخة من كل فريم بالذاكرة (تصوير الشاشة يطلع أسود على حاسبة ما بيها شاشة حقيقية)
     frame = Texture()
     app.u.win.addRenderTexture(frame, GraphicsOutput.RTMCopyRam)
-    bright = []
+    t0 = time.time()
+    st = {"step": 0, "frames": 0, "since": t0, "pics": {}}
 
     def shot(name):
-        app.u.win.saveScreenshot(Filename.fromOsSpecific(os.path.join(out, "screen_" + name)))
-        if frame.hasRamImage():
-            frame.write(Filename.fromOsSpecific(os.path.join(out, name)))
-            data = bytes(frame.getRamImageAs("RGB"))
-            step = max(3, (len(data) // 3 // 20000) * 3)
-            sample = data[::step] + data[1::step] + data[2::step]      # الأحمر والأخضر والأزرق
-            avg = sum(sample) / max(1, len(sample))
-            bright.append(avg)
-            log.write("%s: %dx%d average brightness %.1f\n" % (name, frame.getXSize(), frame.getYSize(), avg))
-        else:
-            log.write("%s: no frame in memory\n" % name)
+        frame.write(Filename.fromOsSpecific(os.path.join(out, name)))
+        data = bytes(frame.getRamImageAs("RGB"))
+        step = max(3, (len(data) // 3 // 20000) * 3)
+        pix = data[::step] + data[1::step] + data[2::step]      # عينة من الأحمر والأخضر والأزرق
+        st["pics"][name] = pix
+        log.write("%s: %dx%d average brightness %.1f (%.0f s from start)\n"
+                  % (name, frame.getXSize(), frame.getYSize(), sum(pix) / len(pix), time.time() - t0))
+        return sum(pix) / len(pix)
 
-    def go():
+    def go():       # حالة انقطاع الكهرباء، والكاميرا يم الشباك
         c = [c for c in CASES if c["id"] == "power"][0]
         app.queue, app.qi = [c], 0
-        from game3d.app3d import CaseScene3D
         app.go(CaseScene3D(app, c, 0, 1))
-        from ursina import Vec3
         app.pos, app.yaw, app.pitch = Vec3(3.6, 1.65, 0.6), 90, 0
 
-    def done():
-        if len(bright) == 2 and min(bright) > 8:        # الصورة مو سودة: الغرفة انرسمت فعلاً
-            log.write("3d ok\nRESULT PASS\n")
-        else:
-            log.write("RESULT FAIL: frames look empty %s\n" % bright)
+    def finish(text):
+        log.write(text + "\n")
         log.close()
         application.quit()
 
-    invoke(lambda: shot("3d_menu.png"), delay=4)
-    invoke(go, delay=5)
-    invoke(lambda: shot("3d_room.png"), delay=9)
-    invoke(done, delay=10)
+    def tick(task):
+        st["frames"] += 1
+        now = time.time()
+        waited = now - st["since"]
+        if now - t0 > 240:
+            finish("RESULT FAIL: timeout at step %d (%d frames)" % (st["step"], st["frames"]))
+            return task.done
+        if not frame.hasRamImage() or st["frames"] < 10 or waited < 3:
+            return task.cont
+        if st["step"] == 0:
+            menu = shot("3d_menu.png")
+            go()
+            st.update(step=1, frames=0, since=now)
+            if menu <= 8:
+                finish("RESULT FAIL: menu frame looks empty")
+                return task.done
+            return task.cont
+        room = shot("3d_room.png")
+        a, b = st["pics"]["3d_menu.png"], st["pics"]["3d_room.png"]
+        diff = sum(abs(x - y) for x, y in zip(a, b)) / max(1, min(len(a), len(b)))
+        log.write("menu vs room difference %.1f | %.1f frames per second\n" % (diff, st["frames"] / waited))
+        if room > 8 and diff > 5:       # الصورة مو سودة، وتغيرت من القائمة للغرفة: الغرفة انرسمت فعلاً
+            finish("3d ok\nRESULT PASS")
+        else:
+            finish("RESULT FAIL: room frame looks empty or unchanged")
+        return task.done
+
+    app.u.taskMgr.add(tick, "selftest")
     app.run()
 
 
