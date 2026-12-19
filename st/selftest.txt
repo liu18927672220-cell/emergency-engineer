@@ -1,0 +1,12 @@
+nibp: ok
+syringe: ok
+defib: ok
+earth: ok
+cf: ok
+esu: ok
+vent: ok
+incubator: ok
+spo2: ok
+autoclave: ok
+scale: ok
+RESULT PASS
