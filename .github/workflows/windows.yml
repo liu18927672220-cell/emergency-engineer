@@ -1,0 +1,72 @@
+# يبني نسخة الكمبيوتر الجاهزة (exe) لورشة المعايرة على ويندوز حقيقي، يفحصها، وينشرها كرابط تحميل.
+# تصميم وبرمجة: عبدالله خماس Nix
+name: Calibration Workshop Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [calibration-workshop]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: calibration-windows-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Python 3.8 بـ 32 بت: البرنامج يشتغل على ويندوز 7 و 8 و 10 و 11، 32 و 64 بت
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+          architecture: x86
+      - name: Install libraries
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: pygame==2.6.1 arabic-reshaper python-bidi==0.4.2 six
+          PYINSTALLER_COMPILE_BOOTLOADER=1 python -m pip install --no-binary pyinstaller "pyinstaller==5.13.2" || python -m pip install "pyinstaller==5.13.2"
+      - name: Build exe
+        shell: bash
+        run: python -m PyInstaller --noconfirm --clean --distpath dist --workpath build windows/CalibrationWorkshop.spec
+      - name: Self-test (plays all 11 devices)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force results, t | Out-Null
+          $res = (Resolve-Path results).Path
+          Copy-Item dist/CalibrationWorkshop.exe t/
+          $p = Start-Process -FilePath (Join-Path (Resolve-Path t) "CalibrationWorkshop.exe") -ArgumentList "--selftest", "$res\st" -WorkingDirectory (Resolve-Path t) -PassThru
+          if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force; "TIMEOUT" | Add-Content results/summary.txt } else { "exit=" + $p.ExitCode | Add-Content results/summary.txt }
+          if (Test-Path t/CalibrationWorkshop_files) { Copy-Item -Recurse t/CalibrationWorkshop_files results/files }
+          "size=" + [math]::Round((Get-Item dist/CalibrationWorkshop.exe).Length/1MB,1) + "MB" | Add-Content results/summary.txt
+      - name: Publish test results to the ci-results-calibration branch
+        if: always()
+        shell: bash
+        run: |
+          cd results
+          git init -q
+          git checkout -q -b ci-results-calibration
+          git add -A
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q -m "Calibration test results ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-results-calibration
+      - name: Check results
+        shell: bash
+        run: grep -q "RESULT PASS" results/st/selftest.txt
+      - name: Zip
+        shell: pwsh
+        run: |
+          Copy-Item windows/README_Windows.txt dist/
+          Compress-Archive -Path dist/CalibrationWorkshop.exe, dist/README_Windows.txt -DestinationPath CalibrationWorkshop-Windows.zip
+      - name: Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=calibration-v1.0
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target calibration-workshop --title "ورشة المعايرة — نسخة الكمبيوتر" --notes-file windows/RELEASE_NOTES.md --latest=false
+          gh release edit "$TAG" --notes-file windows/RELEASE_NOTES.md --latest=false
+          gh release upload "$TAG" dist/CalibrationWorkshop.exe CalibrationWorkshop-Windows.zip --clobber
